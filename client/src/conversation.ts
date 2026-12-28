@@ -9,7 +9,7 @@ export const topics = {
   },
   stack: {
     label: 'what’s your tech stack?', progress: 'Looking through my tools', status: 'My tech stack',
-    text: 'I use WAMP (Windows, Apache, MySQL and PHP) for FGS and Analista. I built this portfolio with MERN (MongoDB, Express, React and Node.js), TypeScript and Tailwind CSS.',
+    text: 'I work with MERN and use WAMP for FGS and Analista. I built this portfolio with React, TypeScript and Tailwind CSS. The API uses Node.js and Express, and Vercel Blob stores visitor counts.',
   },
   ai: {
     label: 'how do you use AI?', progress: 'Opening my workflow', status: 'My workflow',
