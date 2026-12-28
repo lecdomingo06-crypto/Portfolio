@@ -5,7 +5,7 @@ export const topics = {
   },
   about: {
     label: 'tell me about yourself', progress: 'Opening my profile', status: 'About me',
-    text: 'I’m John Oslec Domingo, but I go by Oslec. I’m a third-year Web and Mobile Application Development student at Isabela State University – Cauayan Campus in the Philippines. I enjoy building web apps and exploring what AI agents can do.',
+    text: 'I’m John Oslec Domingo, but I go by Oslec. I’m a student at Isabela State University – Cauayan Campus in the Philippines, where I study Web and Mobile Application Development. I enjoy building web apps and exploring what AI agents can do.',
   },
   stack: {
     label: 'what’s your tech stack?', progress: 'Looking through my tools', status: 'My tech stack',

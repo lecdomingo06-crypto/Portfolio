@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, X } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { email, photo } from './content.ts'
 import { flag, nickname, type Audience } from './visitors.ts'
 import { VisitorMap } from './VisitorMap.tsx'
 
-const start = { profile: 0, photo: 500, intro: 1000, visitors: 1650, map: 1900, details: 2450 }
+const start = { profile: 0, greeting: 200, subtitle: 500, photo: 650, intro: 1000, visitors: 1750, map: 1850, caption: 2050, details: 2450 }
 const buildDuration = 3000
 const completedPause = 550
 
@@ -75,11 +75,109 @@ function LocalConditions() {
   </div>
 }
 
+function IntroWords({ children, interval = 25 }: { children: ReactNode; interval?: number }) {
+  let delay = 0
+  return Children.map(children, child => {
+    const tokens = typeof child === 'string' ? child.split(/(\s+)/) : [child]
+    return tokens.map((token, index) => {
+      if (typeof token === 'string' && !token.trim()) return token
+      const animationDelay = delay + 'ms'
+      delay += interval
+      return <span key={index} className="intro-word" style={{ animationDelay }}>{token}</span>
+    })
+  })
+}
+
+function Portrait({ reveal }: { reveal: boolean }) {
+  const [greeting, setGreeting] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const image = useRef<HTMLImageElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const thumbnail = useRef<HTMLButtonElement>(null)
+  const viewer = useRef<HTMLDialogElement>(null)
+  const reduce = useReducedMotion()
+
+  async function togglePhoto() {
+    const dialog = viewer.current
+    const button = thumbnail.current
+    if (!dialog || !button || dialog.dataset.closing) return
+
+    const closing = dialog.open
+    const from = button.getBoundingClientRect()
+    setGreeting(false)
+    if (closing) dialog.dataset.closing = 'true'
+    else dialog.showModal()
+
+    if (!reduce) {
+      // The intro can move the thumbnail while the photo is open. Measure both ways.
+      const x = from.left + from.width / 2 - (dialog.offsetLeft + dialog.offsetWidth / 2)
+      const y = from.top + from.height / 2 - (dialog.offsetTop + dialog.offsetHeight / 2)
+      const small = `translate(${x}px, ${y}px) scale(${from.width / dialog.offsetWidth})`
+      const zoom = dialog.animate(
+        closing ? [{ transform: getComputedStyle(dialog).transform }, { transform: small }]
+          : [{ transform: small }, { transform: 'none' }],
+        { duration: closing ? 260 : 420, easing: closing ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.22,1,.36,1)' },
+      )
+      if (closing) await zoom.finished.catch(() => {})
+    }
+    if (closing) {
+      dialog.close()
+      delete dialog.dataset.closing
+    }
+  }
+
+  useLayoutEffect(() => {
+    const source = image.current
+    const layer = canvas.current
+    const context = layer?.getContext('2d')
+    if (!reveal || !loaded || !source || !layer || !context) return
+
+    // Sample the same square crop as the final photo so the face stays still.
+    const side = Math.min(source.naturalWidth, source.naturalHeight)
+    const crop = side / (photo ? 1.72 : 1)
+    const x = (source.naturalWidth - side) / 2 + (side - crop) * .49
+    const y = (source.naturalHeight - side) / 2 + (side - crop) * .42
+    const draw = (size: number) => {
+      layer.width = layer.height = size
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(source, x, y, crop, crop, 0, 0, size, size)
+    }
+    draw(4)
+    const timers = [
+      window.setTimeout(() => draw(8), 200),
+      window.setTimeout(() => draw(16), 400),
+      window.setTimeout(() => setFocused(true), 600),
+    ]
+    return () => timers.forEach(timer => window.clearTimeout(timer))
+  }, [loaded, reveal])
+
+  return <div className="portrait-wrap" data-focused={reveal && focused}>
+    <button ref={thumbnail} type="button" className="portrait-frame" aria-describedby="portrait-greeting"
+      aria-haspopup="dialog" aria-label="Expand photo of Oslec Domingo"
+      onMouseEnter={() => setGreeting(true)} onMouseLeave={() => setGreeting(false)}
+      onFocus={event => setGreeting(event.currentTarget.matches(':focus-visible'))} onBlur={() => setGreeting(false)}
+      onClick={togglePhoto}
+      onKeyDown={event => { if (event.key === 'Escape') setGreeting(false) }}>
+      <img ref={image} className="portrait" src={photo || '/media/avatar.png'} alt="Oslec Domingo"
+        width="44" height="44" onLoad={() => setLoaded(true)}/>
+      {reveal && !focused && <canvas ref={canvas} aria-hidden="true"/>}
+    </button>
+    <span role="tooltip" id="portrait-greeting" aria-hidden={!greeting}>halooo</span>
+    <dialog ref={viewer} className="portrait-dialog" aria-label="Photo of Oslec Domingo"
+      onCancel={event => { event.preventDefault(); void togglePhoto() }} onClick={togglePhoto}>
+      <img src="/portrait-surprise.jpg" alt="Oslec touching his fingertips together on a misty hillside"
+        width="1080" height="1080" fetchPriority="low"/>
+      <button type="button" aria-label="Close photo"><X size={17}/></button>
+    </dialog>
+  </div>
+}
+
 export function Introduction({ audience, about, ready, finish }: {
   audience: Audience; about: () => void; ready: boolean; finish: () => void
 }) {
   const reduce = useReducedMotion()
-  const [animateIntro] = useState(!ready && !reduce)
+  const [animateIntro, setAnimateIntro] = useState(!ready && !reduce)
   const [time, setTime] = useState(0)
   const [details, setDetails] = useState(!ready && !reduce)
   const [peopleOpen, setPeopleOpen] = useState(false)
@@ -99,7 +197,7 @@ export function Introduction({ audience, about, ready, finish }: {
     }, 50)
     return () => clearInterval(interval)
   }, [ready, reduce, finish])
-  const show = (ms: number) => !animateIntro ? '' : playing && elapsed < ms ? 'waiting' : 'reveal'
+  const show = (ms: number) => !animateIntro || reduce ? '' : playing && elapsed < ms ? 'waiting' : 'reveal'
   return <>
     <div className="build">
       <div className="build-controls">
@@ -107,16 +205,14 @@ export function Introduction({ audience, about, ready, finish }: {
           <ChevronRight size={12} className={details ? 'expanded' : ''}/>
           {playing ? <><span className="thinking">Thinking</span><span className="mono subtle">{(elapsed / 1000).toFixed(1)}s</span></> : 'Built in 3s'}
         </button>
-        {playing && <button className="mono skip" onClick={() => { setDetails(false); finish() }}>Skip</button>}
+        {playing && <button className="mono skip" onClick={() => { setAnimateIntro(false); setDetails(false); finish() }}>Skip</button>}
       </div>
       <div className={'fold' + (details ? ' open' : '')} id="steps" aria-hidden={!details}>
         <div><BuildSteps audience={audience} elapsed={elapsed}/></div>
       </div>
     </div>
-    <div className={'profile-row ' + show(start.photo)}>
-      <span className="portrait-frame">
-        <img className="portrait" src={photo || '/media/avatar.png'} alt="Oslec Domingo" width="44" height="44"/>
-      </span>
+    <div className={'profile-row ' + (show(start.photo) === 'waiting' ? 'waiting' : '')}>
+      <Portrait reveal={show(start.photo) === 'reveal'}/>
       <div className={'presence ' + show(start.visitors)}>
         <button className="mono here" aria-expanded={peopleOpen} onClick={() => setPeopleOpen(!peopleOpen)}
           onBlur={() => setPeopleOpen(false)} onKeyDown={e => { if (e.key === 'Escape') setPeopleOpen(false) }}>
@@ -125,14 +221,16 @@ export function Introduction({ audience, about, ready, finish }: {
         <div className="presence-panel" inert={!peopleOpen}><People audience={audience}/></div>
       </div>
     </div>
-    <section className={'intro ' + show(start.intro)}>
-      <h1>Hey, I'm Oslec Domingo</h1>
-      <p className="muted">a third-year student based in the Philippines</p>
-      <p className="bio">I study <a className="school" href="/about" onClick={e => { e.preventDefault(); about() }}>WMAD</a> at Isabela State University – Cauayan Campus. I build full-stack web apps with MERN and WAMP. I use AI agents to plan features and test my code.</p>
+    <section className="intro">
+      <h1 className={show(start.greeting)}><IntroWords interval={60}>Hey, I'm Oslec Domingo</IntroWords></h1>
+      <p className={'muted ' + show(start.subtitle)}><IntroWords interval={40}>a student based in the Philippines</IntroWords></p>
+      <p className={'bio ' + show(start.intro)}>
+        <IntroWords>I study <a className="school" href="/about" onClick={e => { e.preventDefault(); about() }}>WMAD</a> at Isabela State University – Cauayan Campus. I build full-stack web apps with MERN and WAMP. I use AI agents to plan features and test my code.</IntroWords>
+      </p>
     </section>
-    <div className={show(start.map)}>
-      <VisitorMap audience={audience}/>
-      <div className="visits">
+    <div>
+      <VisitorMap audience={audience} phase={show(start.map)}/>
+      <div className={'visits ' + show(start.caption)}>
         <h2>Visitors from around the world</h2>
         <p className="muted">{total ? <>{total.toLocaleString('en-US')} {total === 1 ? 'visitor' : 'visitors'}{countries > 0 &&
           <> from {countries} {countries === 1 ? 'country' : 'countries'}</>} {total === 1 ? 'has' : 'have'} visited this page. Thanks for exploring my little corner of the internet.</>
