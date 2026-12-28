@@ -18,7 +18,10 @@ export function useVisitors() {
   useEffect(() => {
     let stopped = false
     let registered = false
+    let pending = false
     async function update() {
+      if (document.hidden || pending || stopped) return
+      pending = true
       let first = false
       try { first = !registered && !localStorage.getItem('visited-oslec') } catch { /* private mode */ }
       try {
@@ -27,22 +30,25 @@ export function useVisitors() {
           body: JSON.stringify({ key, country, first }), signal: AbortSignal.timeout(6000),
         })
         if (!response.ok || stopped) return
-        const data: Audience = await response.json()
+        const data: Audience & { persistent?: boolean } = await response.json()
         if (!data.visitors?.length || !data.counts) return
         setAudience(data)
         registered = true
-        if (first) localStorage.setItem('visited-oslec', 'yes')
+        if (first && data.persistent !== false) localStorage.setItem('visited-oslec', 'yes')
       } catch { /* Keep the page usable in a standalone preview. */ }
+      finally { pending = false }
     }
     const leave = () => {
       const payload = new Blob([JSON.stringify({ key, country, leaving: true })], { type: 'application/json' })
       navigator.sendBeacon('/api/presence', payload)
     }
     void update()
-    const interval = window.setInterval(update, 9000)
+    const interval = window.setInterval(update, 15000)
+    document.addEventListener('visibilitychange', update)
     window.addEventListener('pagehide', leave)
     return () => {
       stopped = true
+      document.removeEventListener('visibilitychange', update)
       window.removeEventListener('pagehide', leave)
       clearInterval(interval)
     }

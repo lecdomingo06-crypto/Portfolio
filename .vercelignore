@@ -1,0 +1,11 @@
+.env
+.env.*
+.local
+node_modules
+dist
+*.log
+*.tsbuildinfo
+Start Portfolio.cmd
+client/editor.html
+client/src/editor.tsx
+client/src/editor.css

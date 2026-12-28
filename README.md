@@ -6,7 +6,13 @@ Click a question or use the up and down arrow keys to choose one, then press Ent
 
 The map supports hover, tap and the left and right arrow keys. Reduced motion displays answers immediately.
 
-The public display counts visits with a localStorage flag. The browser sends a country code estimated from its time zone, plus an ephemeral page key for live presence. Counts approximate distinct browsers. Active tabs can appear separately. Only country totals are stored in MongoDB, and temporary visitor aliases expire in memory. Background routes on the dotted map are illustrative. Hover a country to see its count. The weather uses a cached [Open-Meteo forecast](https://open-meteo.com/en/docs) for Cauayan, without sending visitor coordinates.
+The public display counts visits with a localStorage flag. The browser sends a country code estimated from its time zone, plus an ephemeral page key for live presence. Counts approximate distinct browsers. Active tabs can appear separately. Only country totals are retained. Temporary visitor aliases expire after 30 seconds without a heartbeat. Background routes on the dotted map are illustrative. Hover a country to see its count. The weather uses a cached [Open-Meteo forecast](https://open-meteo.com/en/docs) for Cauayan, without sending visitor coordinates.
+
+## Vercel
+
+The [production portfolio](https://oslecdomingo.vercel.app/) uses the repository root, the Vite preset, `npm run build` and the `dist` output directory. The six question routes load the React app directly. The Vercel function in `api/[endpoint].ts` serves public data without starting the local launcher or editor.
+
+Production uses `shared/featured.ts` for projects, a private Vercel Blob store for country totals and Vercel Runtime Cache for temporary aliases. The store connection supplies `BLOB_READ_WRITE_TOKEN` on the server. Without storage, the site can still serve the projects, weather and per-instance presence. Setting `MONGODB_URI` selects the MongoDB API instead. Local database records and editor changes are never uploaded automatically.
 
 ## Running the site on this laptop
 

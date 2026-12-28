@@ -3,6 +3,12 @@ import type { Db } from 'mongodb'
 
 type VisitCount = { _id: string; count: number }
 type Guest = { country: string; hue: number; animal: number; seen: number }
+export type LiveGuests = Map<string, Guest>
+export interface HostedVisitors {
+  load: () => Promise<LiveGuests | null>
+  save: (guests: LiveGuests) => Promise<void>
+  counts: (newCountry?: string) => Promise<Record<string, number>>
+}
 type Weather = { temperature_2m: number; weather_code: number; is_day: number }
 
 let forecast: Weather | null = null
@@ -23,38 +29,44 @@ async function cauayanWeather() {
   return forecast
 }
 
-export function visitorApi(db: Db) {
+export function visitorApi(db?: Db, hosted?: HostedVisitors) {
   const router = Router()
-  const guests = new Map<string, Guest>()
-  const visits = db.collection<VisitCount>('portfolioVisitCounts')
-  function prune() {
-    for (const [id, guest] of guests) if (Date.now() - guest.seen > 30_000) guests.delete(id)
-  }
+  const localGuests: LiveGuests = new Map()
+  const visits = db?.collection<VisitCount>('portfolioVisitCounts')
 
   router.get('/weather', async (_req, res) => { res.json(await cauayanWeather()) })
   router.post('/presence', async (req, res) => {
     const { key, country, first, leaving } = req.body ?? {}
-    if (typeof key !== 'string' || !/^[a-f\d-]{36}$/.test(key) ||
+    if (typeof key !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/.test(key) ||
         typeof country !== 'string' || !/^[A-Z]{2}$/.test(country)) return res.sendStatus(400)
-    prune()
+    const guests = await hosted?.load() ?? localGuests
+    for (const [id, guest] of guests) if (Date.now() - guest.seen > 30_000) guests.delete(id)
     if (leaving) {
       guests.delete(key)
+      await hosted?.save(guests)
       return res.sendStatus(204)
     }
     const existing = guests.get(key)
+    if (!existing && guests.size >= 250) return res.sendStatus(429)
     const guest = existing ?? {
       country, hue: parseInt(key.slice(0, 2), 16) % 6,
       animal: parseInt(key.slice(2, 4), 16) % 10, seen: 0,
     }
     guest.seen = Date.now()
     guests.set(key, guest)
-    if (!existing && first === true) {
+    const newVisit = !existing && first === true
+    if (visits && newVisit) {
       await visits.updateOne({ _id: country }, { $inc: { count: 1 } }, { upsert: true })
     }
-    const totals = await visits.find().toArray()
+    const [totals, hostedCounts] = await Promise.all([
+      visits ? visits.find().toArray() : [],
+      hosted?.counts(newVisit ? country : undefined).catch(() => null),
+      hosted?.save(guests),
+    ])
     res.json({
       visitors: [...guests].map(([id, { country, animal, hue }]) => ({ country, animal, hue, you: id === key })),
-      counts: Object.fromEntries(totals.map(t => [t._id, t.count])),
+      counts: hostedCounts ?? Object.fromEntries(totals.map(t => [t._id, t.count])),
+      persistent: Boolean(visits || hostedCounts),
     })
   })
   return router
