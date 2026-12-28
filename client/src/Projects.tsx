@@ -1,8 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Layers, Play, X } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { featured, type FeaturedProject } from '../../shared/featured.ts'
 import { caseStudies } from './content.ts'
+import fgsLogo from './fgs-logo.svg'
+import analistaLogo from './analista-logo.svg'
+import windows from './stack-icons/windows11.svg'
+import apache from './stack-icons/apache.svg'
+import mysql from './stack-icons/mysql.svg'
+import php from './stack-icons/php.svg'
+import './case-study.css'
+
+const projectLogos = { fgs: fgsLogo, analista: analistaLogo }
+const wamp = new Map([['Windows', windows], ['Apache', apache], ['MySQL', mysql], ['PHP', php]])
+
+function CaseStack({ technologies }: { technologies: string[] }) {
+  const names = new Set(technologies.flatMap(name => name.toUpperCase() === 'WAMP' ? [...wamp.keys()] : [name]))
+  return <ul className="case-stack">
+    {[...names].map(name => <li key={name} data-tech={name}>
+      {wamp.has(name) ? <img src={wamp.get(name)} alt="" width="18" height="18"/> : <Layers aria-hidden="true" size={16}/>}
+      {name}
+    </li>)}
+  </ul>
+}
 
 function ProjectMedia({ project, controls = false, suspended = false }: {
   project: FeaturedProject
@@ -74,10 +94,9 @@ function CaseDialog({ project, close }: { project: FeaturedProject; close: () =>
     Promise.allSettled(dialog.getAnimations().map(animation => animation.finished)).then(close)
   }
 
-  function switchView(demo: boolean) {
-    if (demo === watching) return
+  function switchView() {
     previousHeight.current = body.current!.getBoundingClientRect().height
-    setWatching(demo)
+    setWatching(!watching)
   }
   useLayoutEffect(() => {
     const from = previousHeight.current
@@ -90,23 +109,23 @@ function CaseDialog({ project, close }: { project: FeaturedProject; close: () =>
     return () => animation.cancel()
   }, [watching, reduce])
 
-  return <dialog className="case-dialog" ref={ref} aria-labelledby="case-title"
+  return <dialog className="case-dialog" data-project={project.portfolioKey} ref={ref} aria-labelledby="case-title"
     onCancel={event => { event.preventDefault(); dismiss() }}
     onClick={event => { if (event.target === ref.current) dismiss() }}>
+    <button className="case-close" aria-label="Close case study" onClick={dismiss}><X size={17}/></button>
     <div className="case-inner">
       <header className="case-header">
         <div>
-          <p className="case-context">{details.context}</p>
+          <p className="case-context mono">{details.context}</p>
           <h2 id="case-title">{project.title}</h2>
+          {details.video && <button className="case-switch" onClick={switchView} aria-controls="case-body">
+            {watching ? <><ArrowLeft size={15}/>Back to case study</> : <><Play size={12} fill="currentColor"/>Watch demo</>}
+          </button>}
         </div>
-        <button className="icon" aria-label="Close case study" onClick={dismiss}><X size={17}/></button>
+        <img className="case-logo" src={projectLogos[project.portfolioKey]} alt=""/>
       </header>
-      {details.video && <div className="case-switch" role="group" aria-label="Project view">
-        <button aria-pressed={!watching} onClick={() => switchView(false)}>Case study</button>
-        <button aria-pressed={watching} onClick={() => switchView(true)}><Play size={13}/>Watch demo</button>
-      </div>}
-      <div className="case-body" ref={body}>
-      {watching ? <ProjectMedia project={project} controls/> : <>
+      <div className="case-body" id="case-body" ref={body}>
+      {watching ? <div className="case-demo"><ProjectMedia project={project} controls/></div> : <div className="case-story">
       {gallery.length > 0 && <figure>
         <img src={gallery[slide].src} alt={gallery[slide].alt}/>
         <figcaption className="flex items-center justify-between gap-3">
@@ -115,20 +134,25 @@ function CaseDialog({ project, close }: { project: FeaturedProject; close: () =>
           {gallery.length > 1 && <button className="icon" aria-label="Next image" onClick={() => setSlide((slide+1)%gallery.length)}><ChevronRight/></button>}
         </figcaption>
       </figure>}
-      <div className="case-text">
+      <dl className="case-facts">
+        <div><dt>My role</dt><dd>Solo full-stack developer</dd></div>
+        <div><dt>Tech stack</dt><dd><CaseStack technologies={project.technologies}/></dd></div>
+      </dl>
+      <section>
+        <h3>The challenge</h3>
         <p>{details.challenge}</p>
-        <dl className="case-facts">
-          <div><dt>My role</dt><dd>Solo full-stack developer</dd></div>
-          <div><dt>Tech stack</dt><dd>{project.technologies.join(', ')}</dd></div>
-        </dl>
+      </section>
+      <section>
         <h3>What I built</h3>
         <p>{details.approach}</p>
-        <ul className="features">{details.features.map(item => <li key={item}>{item}</li>)}</ul>
-        {project.url && <div className="case-links">
-          <a href={project.url} target="_blank" rel="noopener noreferrer">Live project <ArrowUpRight size={16}/></a>
-        </div>}
-      </div>
-      </>}
+        <dl className="case-features">
+          {details.features.map(([name, text]) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}
+        </dl>
+      </section>
+      {project.url && <a className="case-link" href={project.url} target="_blank" rel="noopener noreferrer">
+        Live project <ArrowUpRight size={15}/>
+      </a>}
+      </div>}
       </div>
     </div>
   </dialog>

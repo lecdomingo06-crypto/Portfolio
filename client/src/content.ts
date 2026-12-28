@@ -10,7 +10,7 @@ export type CaseStudy = {
   focus: string
   challenge: string
   approach: string
-  features: string[]
+  features: [string, string][]
   video?: string
   previewVideo?: string
   gallery?: { src: string; alt: string }[]
@@ -23,12 +23,12 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
     video: '/media/fgs.mp4',
     previewVideo: '/media/fgs-preview.mp4',
     focus: 'Inventory & sales management',
-    challenge: 'Farmers Gasoline Station sells fuel and farm supplies. At the end of each day, staff need to see what sold, what’s left in stock and what customers still owe.',
-    approach: 'I’m building one app with separate workspaces for the station and the farm supply store. Staff can switch between them with the same account.',
+    challenge: 'At closing time, staff need to know what sold, what’s left in stock and how much customers still owe across the gas station and farm supply store.',
+    approach: 'I’m building separate workspaces for the two businesses. Staff can switch between them with one login.',
     features: [
-      'Record pump totals, deliveries and farm supply sales.',
-      'Track purchases on credit and payments against each balance.',
-      'Review stock and income reports and manage staff access.',
+      ['Daily sales', 'Record pump totals, deliveries and farm supply sales.'],
+      ['Customer credit', 'Track credit purchases and payments against each balance.'],
+      ['Management', 'Review stock and income reports and manage staff access.'],
     ],
   },
   analista: {
@@ -37,12 +37,12 @@ export const caseStudies: Record<ProjectId, CaseStudy> = {
     video: '/media/analista.mp4',
     previewVideo: '/media/analista-preview.mp4',
     focus: 'Thesis evaluation',
-    challenge: 'Students working on a thesis often need feedback from someone with experience in their topic. Analista helps them find volunteer IT professionals who can review their work.',
-    approach: 'I built the flow from finding an evaluator to requesting a review. Students can share a public summary while keeping their thesis documents private.',
+    challenge: 'Students need feedback from IT professionals who know their thesis topic. Finding a volunteer with the right expertise and time to review a draft can be difficult.',
+    approach: 'I built a way for students to request a review, share a public project summary and keep their thesis documents private.',
     features: [
-      'Find evaluators by expertise, experience and availability.',
-      'Explain where the team needs feedback on a draft.',
-      'Explore community projects and thesis writing tutorials.',
+      ['Evaluator search', 'Find volunteers by expertise, experience and availability.'],
+      ['Review requests', 'Tell the evaluator which parts of a draft need feedback.'],
+      ['Student resources', 'Explore community projects and thesis writing tutorials.'],
     ],
   },
 }
