@@ -1,7 +1,6 @@
 import type { ProjectId } from '../../shared/featured.ts'
 
 export const email = 'lecdomingo06@gmail.com'
-export const github = 'https://github.com/lecdomingo06-crypto'
 
 export const photo: string = '/profile.jpg'
 
@@ -12,7 +11,6 @@ export type CaseStudy = {
   challenge: string
   approach: string
   features: string[]
-  repository?: string
   video?: string
   previewVideo?: string
   gallery?: { src: string; alt: string }[]

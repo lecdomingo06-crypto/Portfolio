@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig, useReducedMotion } from 'motion/react'
 import { ArrowUp, Check, ChevronDown, Copy, RotateCcw, Undo2 } from 'lucide-react'
-import { email, github } from './content.ts'
+import { email } from './content.ts'
 import { Footer, Introduction } from './Introduction.tsx'
 import { ProjectCards } from './Projects.tsx'
 import { flag, me, nickname, useVisitors } from './visitors.ts'
@@ -30,7 +30,6 @@ function Contact() {
   return <div className="contact">
     <p><a href={'mailto:' + email}>{email}</a>
       <button onClick={copy} aria-label="Copy email address">{copied === 'Email copied' ? <Check size={15}/> : <Copy size={15}/>}</button></p>
-    <a href={github} target="_blank" rel="noopener noreferrer">github.com/lecdomingo06-crypto ↗</a>
     <p className="muted" role="status">{copied}</p>
   </div>
 }

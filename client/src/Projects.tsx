@@ -124,9 +124,8 @@ function CaseDialog({ project, close }: { project: FeaturedProject; close: () =>
         <h3>What I built</h3>
         <p>{details.approach}</p>
         <ul className="features">{details.features.map(item => <li key={item}>{item}</li>)}</ul>
-        {(project.url || details.repository) && <div className="case-links flex flex-wrap gap-4">
-          {project.url && <a href={project.url} target="_blank" rel="noopener noreferrer">Live project <ArrowUpRight size={16}/></a>}
-          {details.repository && <a href={details.repository} target="_blank" rel="noopener noreferrer">GitHub repository <ArrowUpRight size={16}/></a>}
+        {project.url && <div className="case-links">
+          <a href={project.url} target="_blank" rel="noopener noreferrer">Live project <ArrowUpRight size={16}/></a>
         </div>}
       </div>
       </>}

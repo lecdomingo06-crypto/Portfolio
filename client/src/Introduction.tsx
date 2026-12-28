@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
-import { email, github, photo } from './content.ts'
+import { email, photo } from './content.ts'
 import { flag, nickname, type Audience } from './visitors.ts'
 import { VisitorMap } from './VisitorMap.tsx'
 
@@ -144,7 +144,7 @@ export function Introduction({ audience, about, ready, finish }: {
 
 export function Footer() {
   return <footer>
-    <p>Say hi <span className="wave" aria-hidden="true">👋</span> via <a href={'mailto:' + email}>email</a> or <a href={github} target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+    <p>Say hi <span className="wave" aria-hidden="true">👋</span> via <a href={'mailto:' + email}>email</a>.</p>
     <LocalConditions/>
   </footer>
 }

@@ -21,7 +21,7 @@ export const topics = {
   },
   contact: {
     label: 'how can I contact you?', progress: 'Opening contact details', status: 'Get in touch',
-    text: 'Have a project in mind or a question about my work? Send me an email or find me on GitHub.',
+    text: 'Have a project in mind or a question about my work? Send me an email.',
   },
 }
 
